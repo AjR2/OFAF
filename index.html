@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OFAF</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(0.6rem, 2vw, 1.2rem);
+            font-weight: 400;
+            line-height: 1.2;
+            overflow: hidden;
+        }
+
+        .main-text {
+            text-align: center;
+            user-select: none;
+            transition: font-family 0.3s ease;
+        }
+
+        .ofaf {
+            cursor: pointer;
+            position: relative;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .ofaf:hover {
+            transform: scale(1.02);
+        }
+
+        /* Email modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #000000;
+            border: none;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal h2 {
+            font-size: clamp(0.6rem, 2vw, 1.2rem);
+            margin-bottom: 20px;
+            font-weight: 400;
+        }
+
+        .modal input[type="email"] {
+            width: 100%;
+            padding: 15px;
+            margin: 20px 0;
+            background-color: #000000;
+            border: none;
+            color: #ffffff;
+            font-size: clamp(0.6rem, 2vw, 1.2rem);
+            text-align: center;
+        }
+
+        .modal input[type="email"]:focus {
+            outline: none;
+            box-shadow: none;
+        }
+
+        .modal input[type="email"]::placeholder {
+            color: #666666;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .modal button {
+            padding: 12px 25px;
+            background-color: #000000;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: clamp(0.6rem, 2vw, 1.2rem);
+            transition: all 0.2s ease;
+        }
+
+        .modal button:hover {
+            background-color: #ffffff;
+            color: #000000;
+        }
+
+        .modal .close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #ffffff;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .modal .close:hover {
+            color: #cccccc;
+        }
+
+        /* Success message */
+        .success-message {
+            color: #ffffff;
+            font-size: clamp(0.6rem, 2vw, 1.2rem);
+            margin-top: 15px;
+            display: none;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            body {
+                font-size: clamp(0.5rem, 3.5vw, 1rem);
+                padding: 20px;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-text">
+        Are you <span class="ofaf" onclick="handleOFAFClick()">OFAF</span>
+    </div>
+
+    <!-- Email Collection Modal -->
+    <div id="emailModal" class="modal">
+        <div class="modal-content">
+            <button class="close" onclick="closeModal()">&times;</button>
+            <h2>Become OFAF</h2>
+            <form id="emailForm" onsubmit="submitEmail(event)">
+                <input type="email" id="emailInput" placeholder="Enter your email" required>
+                <div class="modal-buttons">
+                    <button type="submit">Submit</button>
+                    <button type="button" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+            <div id="successMessage" class="success-message">
+                Thank you! We'll be in touch soon.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // List of all available fonts from the Google Fonts import
+        const fonts = [
+            'ABeeZee',
+            'Alata',
+            'Amiri',
+            'Abril Fatface',
+            'Antonio',
+            'Barlow',
+            'Bebas Neue',
+            'Bodoni Moda',
+            'Cormorant Garamond',
+            'Cormorant Infant',
+            'Cutive Mono',
+            'DM Mono',
+            'EB Garamond',
+            'Exo 2',
+            'Fira Code',
+            'Fraunces',
+            'IBM Plex Mono',
+            'Inter',
+            'JetBrains Mono',
+            'Jost',
+            'Lora',
+            'Libre Baskerville',
+            'Major Mono Display',
+            'Manrope',
+            'Newsreader',
+            'Noto Serif Display',
+            'Outfit',
+            'Poppins',
+            'Playfair Display',
+            'Prompt',
+            'Rubik',
+            'Share Tech Mono',
+            'Sora',
+            'Space Mono',
+            'Staatliches',
+            'Syne',
+            'Unbounded',
+            'VT323',
+            'Zilla Slab'
+        ];
+
+        let currentFontIndex = 0;
+        let fontLink = null;
+        let usedFonts = new Set(); // Track used fonts to prevent repetition
+
+        // Function to load a single font dynamically
+        function loadFont(fontName) {
+            // Remove existing font link if it exists
+            if (fontLink) {
+                fontLink.remove();
+            }
+
+            // Create new font link with font-display: swap
+            fontLink = document.createElement('link');
+            fontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontName.replace(' ', '+'))}&display=swap`;
+            fontLink.rel = 'stylesheet';
+            
+            // Add cache-busting parameter to prevent caching
+            fontLink.href += `&t=${Date.now()}`;
+            
+            document.head.appendChild(fontLink);
+
+            // Apply the font to the body
+            document.body.style.fontFamily = `"${fontName}", sans-serif`;
+        }
+
+        // Function to get a random font (no repetition until all fonts used)
+        function getRandomFont() {
+            // If all fonts have been used, reset the used fonts set
+            if (usedFonts.size >= fonts.length) {
+                usedFonts.clear();
+                console.log('All fonts used, resetting font cycle');
+            }
+
+            // Get available fonts (not yet used)
+            const availableFonts = fonts.filter((font, index) => !usedFonts.has(index));
+
+            // If no available fonts (shouldn't happen due to reset above), use all fonts
+            const fontsToChooseFrom = availableFonts.length > 0 ? availableFonts : fonts;
+
+            // Get random font from available fonts
+            const randomFont = fontsToChooseFrom[Math.floor(Math.random() * fontsToChooseFrom.length)];
+
+            // Find the index of the selected font and mark it as used
+            currentFontIndex = fonts.indexOf(randomFont);
+            usedFonts.add(currentFontIndex);
+
+            return randomFont;
+        }
+
+        // Function to change font
+        function changeFont() {
+            const newFont = getRandomFont();
+            loadFont(newFont);
+            console.log(`Font changed to: ${newFont}`);
+        }
+
+        // Hidden CTA function - opens email modal
+        function handleOFAFClick() {
+            console.log('OFAF clicked - Opening email modal');
+            document.getElementById('emailModal').style.display = 'block';
+        }
+
+        // Modal functions
+        function closeModal() {
+            document.getElementById('emailModal').style.display = 'none';
+            document.getElementById('emailForm').style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('emailInput').value = '';
+        }
+
+        // Email submission function
+        function submitEmail(event) {
+            event.preventDefault();
+            const email = document.getElementById('emailInput').value;
+
+            // Log the email (in production, you'd send this to your server)
+            console.log('Email submitted:', email);
+
+            // Here you would typically send the email to your backend
+            // Example:
+            // fetch('/api/collect-email', {
+            //     method: 'POST',
+            //     headers: { 'Content-Type': 'application/json' },
+            //     body: JSON.stringify({ email: email })
+            // });
+
+            // For now, we'll simulate success and store in localStorage
+            localStorage.setItem('ofaf_email', email);
+            localStorage.setItem('ofaf_timestamp', new Date().toISOString());
+
+            // Show success message
+            document.getElementById('emailForm').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'block';
+
+            // Close modal after 2 seconds
+            setTimeout(() => {
+                closeModal();
+            }, 2000);
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('emailModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initialize with a random font on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            changeFont();
+            
+            // Change font every minute (60000 milliseconds)
+            setInterval(changeFont, 60000);
+        });
+
+        // Prevent caching by adding meta tags dynamically
+        const noCacheMetaTag = document.createElement('meta');
+        noCacheMetaTag.setAttribute('http-equiv', 'Cache-Control');
+        noCacheMetaTag.setAttribute('content', 'no-cache, no-store, must-revalidate');
+        document.head.appendChild(noCacheMetaTag);
+
+        const pragmaMetaTag = document.createElement('meta');
+        pragmaMetaTag.setAttribute('http-equiv', 'Pragma');
+        pragmaMetaTag.setAttribute('content', 'no-cache');
+        document.head.appendChild(pragmaMetaTag);
+
+        const expiresMetaTag = document.createElement('meta');
+        expiresMetaTag.setAttribute('http-equiv', 'Expires');
+        expiresMetaTag.setAttribute('content', '0');
+        document.head.appendChild(expiresMetaTag);
+    </script>
+</body>
+</html>
